@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RichmondRoam</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: black;
+    }
+
+    /* Fit the entire 4:3 photo on screen. */
+    #scene {
+      position: relative;
+      width: min(100vw, 133.333dvh);
+      aspect-ratio: 4 / 3;
+    }
+
+    #photo {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* Place the title and Start button in the sky above the bridge. */
+    #menu {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 13%;
+      gap: 14px;
+      color: white;
+      font-family: Georgia, serif;
+      text-shadow: 0 2px 6px black;
+    }
+
+    #menu h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 5rem);
+      font-weight: normal;
+    }
+
+    #start {
+      padding: 8px 24px;
+      border: 1px solid #ffffff80;
+      background: #0009;
+      color: white;
+      font: inherit;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    #start:hover,
+    #start:focus-visible {
+      border-color: white;
+      background: #111;
+    }
+
+    /* Invisible buttons over the photograph. */
+    .hotspot {
+      position: absolute;
+      border: 0;
+      padding: 0;
+      background: transparent;
+    }
+
+    #walk {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      clip-path: polygon(48% 39%, 55% 39%, 67% 82%, 35% 82%);
+      cursor: n-resize;
+    }
+
+    #turn {
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 15%;
+      cursor: s-resize;
+    }
+
+    .hotspot:focus-visible {
+      background: rgb(255 255 255 / 15%);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+  <main id="scene">
+    <img
+      id="photo"
+      src="photos/ufas-gateway-intra/menu.png"
+      alt="A lamplit bridge at night"
+    >
+
+    <button id="walk" class="hotspot" aria-label="Walk ahead" hidden></button>
+    <button id="turn" class="hotspot" aria-label="Turn around" hidden></button>
+
+    <section id="menu" aria-labelledby="game-title">
+      <h1 id="game-title">RichmondRoam</h1>
+      <button id="start" type="button">Start</button>
+    </section>
+  </main>
+
+  <script>
+    const photoFolder = "photos/ufas-gateway-intra/";
+
+    // Each stop has two photos taken facing opposite directions.
+    const stops = [
+      {
+        name: "Bridge",
+        forward: "fbridge1.png",
+        back: "fbridge1back.png"
+      },
+      {
+        name: "Parking lot walkway",
+        forward: "gwpkl.png",
+        back: "gwpath1back.png"
+      },
+      {
+        name: "Gateway path",
+        forward: "gwpath1.png",
+        back: "gwpklback.png"
+      }
+    ];
+
+    const photo = document.getElementById("photo");
+    const menu = document.getElementById("menu");
+    const startButton = document.getElementById("start");
+    const walkButton = document.getElementById("walk");
+    const turnButton = document.getElementById("turn");
+
+    let position = 0;   // 0 = bridge, 1 = parking lot, 2 = Gateway path
+    let direction = 1;  // 1 = toward Gateway, -1 = back toward the bridge
+
+    function showView() {
+      const stop = stops[position];
+      const facingGateway = direction === 1;
+      const filename = facingGateway ? stop.forward : stop.back;
+
+      photo.src = photoFolder + filename;
+      photo.alt = stop.name + (facingGateway
+        ? ", facing toward Gateway"
+        : ", facing back toward the bridge");
+
+      // At either end of the route, the player can still turn around.
+      const nextPosition = position + direction;
+      walkButton.hidden = nextPosition < 0 || nextPosition >= stops.length;
+    }
+
+    startButton.onclick = () => {
+      position = 0;
+      direction = 1;
+      menu.hidden = true;
+      turnButton.hidden = false;
+      showView();
+      walkButton.focus({ preventScroll: true });
+    };
+
+    walkButton.onclick = () => {
+      position += direction;
+      showView();
+
+      if (walkButton.hidden) {
+        turnButton.focus({ preventScroll: true });
+      }
+    };
+
+    turnButton.onclick = () => {
+      direction *= -1;
+      showView();
+    };
+  </script>
+</body>
+</html>

@@ -6,6 +6,7 @@ const navbar = `
             <a href="/">Home</a>
             <a href="/randompage/">Random Page</a>
             <a href="/games/">Games</a>
+            <a href="/richmondroam/">RichmondRoam Demo</a>
         </div>
     </nav>
 `;
