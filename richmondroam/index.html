@@ -68,29 +68,35 @@
       background: #111;
     }
 
-    /* Invisible buttons over the photograph. */
-    .hotspot {
-      position: absolute;
-      border: 0;
-      padding: 0;
-      background: transparent;
-    }
+    #hotspots {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
 
-    #walk {
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      clip-path: polygon(48% 39%, 55% 39%, 67% 82%, 35% 82%);
-      cursor: n-resize;
-    }
+  .hotspot {
+    position: absolute;
+    pointer-events: auto;
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
 
-    #turn {
-      left: 0;
-      bottom: 0;
-      width: 100%;
-      height: 15%;
-      cursor: s-resize;
-    }
+  .hotspot:focus-visible {
+    outline: 2px solid white;
+  }
+
+  #destination-label {
+    position: absolute;
+    z-index: 1;
+    transform: translate(-50%, -100%);
+    pointer-events: none;
+    padding: 4px 9px;
+    background: rgb(0 0 0 / 80%);
+    color: white;
+    font: 16px Georgia, serif;
+    white-space: nowrap;
+  }
 
     .hotspot:focus-visible {
       background: rgb(255 255 255 / 15%);
@@ -107,11 +113,11 @@
     <img
       id="photo"
       src="photos/ugi/menu.png"
-      alt="A lamplit bridge at night"
+      alt="Dongju"
     >
 
-    <button id="walk" class="hotspot" aria-label="Walk ahead" hidden></button>
-    <button id="turn" class="hotspot" aria-label="Turn around" hidden></button>
+    <div id="hotspots"></div>
+    <div id="destination-label" hidden></div>
 
     <section id="menu" aria-labelledby="game-title">
       <h1 id="game-title">RRoam</h1>
@@ -122,70 +128,144 @@
   <script>
     const photoFolder = "photos/ugi/";
 
-    // Each stop has two photos taken facing opposite directions.
-    const stops = [
-      {
-        name: "Bridge",
-        forward: "fbridge1.png",
-        back: "fbridge1back.png"
-      },
-      {
-        name: "Parking lot walkway",
-        forward: "gwpkl.png",
-        back: "gwpklback.png"
-      },
-      {
-        name: "Gateway path",
-        forward: "gwpath1.png",
-        back: "gwpath1back.png"
-      }
-    ];
+    // Each rectangle is [left %, top %, width %, height %] of the photo.
+    const leftEdge  = [0, 25, 16, 55];
+    const rightEdge = [84, 25, 16, 55];
+    const bottom    = [0, 85, 100, 15];
 
-    const photo = document.getElementById("photo");
-    const menu = document.getElementById("menu");
-    const startButton = document.getElementById("start");
-    const walkButton = document.getElementById("walk");
-    const turnButton = document.getElementById("turn");
-
-    let position = 0;   // 0 = bridge, 1 = parking lot, 2 = Gateway path
-    let direction = 1;  // 1 = toward Gateway, -1 = back toward the bridge
-
-    function showView() {
-      const stop = stops[position];
-      const facingGateway = direction === 1;
-      const filename = facingGateway ? stop.forward : stop.back;
-
-      photo.src = photoFolder + filename;
-      photo.alt = stop.name + (facingGateway
-        ? ", facing toward Gateway"
-        : ", facing back toward the bridge");
-
-      // At either end of the route, the player can still turn around.
-      const nextPosition = position + direction;
-      walkButton.hidden = nextPosition < 0 || nextPosition >= stops.length;
+    function exit(label, to, area, cursor = "n-resize") {
+      return { label, to, area, cursor };
     }
 
-    startButton.onclick = () => {
-      position = 0;
-      direction = 1;
-      menu.hidden = true;
-      turnButton.hidden = false;
-      showView();
-      walkButton.focus({ preventScroll: true });
-    };
+    function turnAround(to) {
+      return exit("Turn around", to, bottom, "s-resize");
+    }
 
-    walkButton.onclick = () => {
-      position += direction;
-      showView();
+    const views = {
+      bridge: {
+        photo: "fbridge1.png",
+        description: "On the bridge, facing the parking lot",
+        exits: [
+          exit("Parking lot walkway", "parking", [45, 47, 15, 30]),
+          turnAround("bridgeBack")
+        ]
+      },
 
-      if (walkButton.hidden) {
-        turnButton.focus({ preventScroll: true });
+      bridgeBack: {
+        photo: "fbridge1back.png",
+        description: "Looking back along the bridge",
+        exits: [
+          turnAround("bridge")
+        ]
+      },
+
+      parking: {
+        photo: "gwpkl.png",
+        description: "In the parking lot, facing the stairs",
+        exits: [
+          exit("Gateway path", "gateway", [43, 38, 14, 37]),
+          exit("Look left", "parkingLeft", leftEdge, "w-resize"),
+          exit("Look right", "parkingRight", rightEdge, "e-resize"),
+          turnAround("parkingBack")
+        ]
+      },
+
+      parkingBack: {
+        photo: "gwpath1back.png",
+        description: "In the parking lot, facing the bridge",
+        exits: [
+          exit("Footbridge", "bridgeBack", [45, 45, 17, 33]),
+          exit("Look left", "parkingRight", leftEdge, "w-resize"),
+          exit("Look right", "parkingLeft", rightEdge, "e-resize"),
+          turnAround("parking")
+        ]
+      },
+
+      parkingLeft: {
+        photo: "og/gwpkl-left.png",
+        description: "Looking left across the parking lot",
+        exits: [
+          exit("Face the bridge", "parkingBack", leftEdge, "w-resize"),
+          exit("Face the stairs", "parking", rightEdge, "e-resize"),
+          turnAround("parkingRight")
+        ]
+      },
+
+      parkingRight: {
+        photo: "og/gwpkl-right.png",
+        description: "Looking right across the parking lot",
+        exits: [
+          exit("Face the stairs", "parking", leftEdge, "w-resize"),
+          exit("Face the bridge", "parkingBack", rightEdge, "e-resize"),
+          turnAround("parkingLeft")
+        ]
+      },
+
+      gateway: {
+        photo: "gwpath1.png",
+        description: "On the Gateway path beside the field",
+        exits: [
+          turnAround("gatewayBack")
+        ]
+      },
+
+      gatewayBack: {
+        photo: "gwpklback.png",
+        description: "At the stairs, looking down toward the parking lot",
+        exits: [
+          exit("Parking lot walkway", "parkingBack", [43, 42, 17, 36]),
+          turnAround("gateway")
+        ]
       }
     };
 
-    turnButton.onclick = () => {
-      direction *= -1;
-      showView();
+    const photo = document.getElementById("photo");
+    const hotspots = document.getElementById("hotspots");
+    const label = document.getElementById("destination-label");
+    const menu = document.getElementById("menu");
+
+    function showView(viewName) {
+      const view = views[viewName];
+
+      photo.src = photoFolder + view.photo;
+      photo.alt = view.description;
+      label.hidden = true;
+      hotspots.replaceChildren();
+
+      for (const route of view.exits) {
+        const [left, top, width, height] = route.area;
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "hotspot";
+        button.setAttribute("aria-label", route.label);
+        button.style.left = left + "%";
+        button.style.top = top + "%";
+        button.style.width = width + "%";
+        button.style.height = height + "%";
+        button.style.cursor = route.cursor;
+
+        function showLabel() {
+          label.textContent = route.label;
+          // Keep labels near the edges inside the photo.
+          label.style.left = Math.max(18, Math.min(82, left + width / 2)) + "%";
+          label.style.top = top + "%";
+          label.hidden = false;
+        }
+
+        button.onmouseenter = showLabel;
+        button.onmouseleave = () => { label.hidden = true; };
+        button.onfocus = showLabel;
+        button.onblur = () => { label.hidden = true; };
+        button.onclick = () => showView(route.to);
+
+        hotspots.append(button);
+      }
+    }
+
+    document.getElementById("start").onclick = () => {
+      menu.hidden = true;
+      showView("bridge");
     };
   </script>
 </body>
